@@ -41,4 +41,4 @@ Manager, then configure it in Tools > Cart Drawer.
 
 ## License
 
-GPL-2.0 (same licence as Zen Cart).
+Licensed under the GNU General Public License v2.0 (same licence as Zen Cart) — see [LICENSE](LICENSE).
