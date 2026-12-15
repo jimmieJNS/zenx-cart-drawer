@@ -36,9 +36,72 @@ and order instructions — all without leaving the page.
 
 ## Install
 
-See [INSTRUCTIONS.md](INSTRUCTIONS.md). Install through Tools > Plugin
+See [INSTRUCTIONS.md](INSTRUCTIONS.md). Install through Modules > Plugin
 Manager, then configure it in Tools > Cart Drawer.
 
 ## License
 
-Licensed under the GNU General Public License v2.0 (same licence as Zen Cart) — see [LICENSE](LICENSE).
+GPL-2.0 (same licence as Zen Cart).
+
+---
+
+## Install
+
+1. Back up your store files and database, and test on a copy of your store
+   first if you can.
+2. Unzip the download and copy the plugin folder so the store contains
+   `zc_plugins/JnsCartDrawer/v1.0.0/manifest.php` (that is, upload the `JnsCartDrawer`
+   folder into `zc_plugins/`, keeping the `v1.0.0` version folder inside it).
+   Do not rename the `JnsCartDrawer` folder and do not copy the files loose into
+   the store root. No core files are edited.
+3. In Zen Cart admin go to **Modules > Plugin Manager**, find the plugin,
+   and click **Install**.
+4. Configure it under **Tools > Cart Drawer** (enabled by default;
+   free-shipping threshold default 100; store phone blank by default).
+   The storefront template must use Bootstrap 5 (offcanvas drawer).
+
+## Upgrade
+
+Back up first. Replace `zc_plugins/JnsCartDrawer/v1.0.0/` with the new
+package contents (or add the newer version folder) and run the Plugin
+Manager upgrade/install as prompted. Existing `JNS_CARTDRAWER_*` settings
+are kept; only missing settings/pages are added.
+
+## Uninstall
+
+In **Modules > Plugin Manager**, uninstall **zenX Ajax Cart Drawer**.
+That removes the **Tools > Cart Drawer** admin page, the
+`JNS_CARTDRAWER_*` configuration keys, and the plugin's hidden
+configuration group. Shoppers then use the normal cart page.
+
+## Data retained / purge (complete removal)
+
+Retained on uninstall: nothing in the database — no plugin tables are
+created and no products, orders, or customers are touched. Ordinary
+session data the drawer used (cart contents, applied coupon, order
+instructions/comments) is core Zen Cart session data and simply expires
+with the session. Optional integrations are read-only and detected, never
+required: Advanced Shipper's
+`advshipper_method_custom_product_field_values` table (only when you set
+an Advanced Shipper method ID in Tools > Cart Drawer; blank = not used),
+cross-sell `products_xsell`, and optional `Shipping` /
+`ships_from_vendor` / `map_enabled` / `map_price` product columns — all
+honoured with your `DB_PREFIX` when present, ignored when absent.
+
+To purge completely after uninstalling, delete the
+`zc_plugins/JnsCartDrawer/` folder. If any settings remain (for example
+after a partial uninstall), run the SQL below, replacing `PREFIX_` with
+your Zen Cart `DB_PREFIX` (often blank):
+
+```sql
+DELETE FROM PREFIX_configuration WHERE configuration_key LIKE 'JNS_CARTDRAWER_%';
+DELETE FROM PREFIX_configuration_group
+ WHERE configuration_group_title = 'zenX Cart Drawer';
+DELETE FROM PREFIX_admin_pages_to_profiles WHERE page_key = 'toolsJnsCartDrawer';
+```
+
+## External services
+
+**None.** The plugin makes no external service calls. Add-to-cart,
+coupons, and cart state all run through your own store's `ajax.php`
+endpoint and core Zen Cart code.

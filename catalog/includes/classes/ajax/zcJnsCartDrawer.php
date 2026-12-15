@@ -77,7 +77,7 @@ class zcJnsCartDrawer extends base
      * Per-product shipping facts for cart lines, shared by the
      * free-shipping bar and the per-item labels in the pop-up. One query
      * for the cart's product ids; eligibility is the same rule as
-     * freeShipping() (Advanced Shipper method 1 values, case-insensitive;
+     * freeShipping() (the configured Advanced Shipper method's values, case-insensitive;
      * status 3 never counts; always-free status 1 always counts).
      * Availability: In Stock = Shipping 'Stock' with quantity on hand
      * (or quantity on hand alone when the store has no Shipping column);
@@ -108,9 +108,14 @@ class zcJnsCartDrawer extends base
         $hasShippingCol = self::hasProductColumn('Shipping');
         $hasVendorCol = self::hasProductColumn('ships_from_vendor');
         $eligibleValues = [];
-        if ($db->Execute("SHOW TABLES LIKE 'advshipper_method_custom_product_field_values'")->RecordCount() > 0) {
+        $prefix = defined('DB_PREFIX') ? DB_PREFIX : '';
+        $advTable = $prefix . 'advshipper_method_custom_product_field_values';
+        $advMethod = defined('JNS_CARTDRAWER_ADVSHIPPER_METHOD')
+            ? (int)JNS_CARTDRAWER_ADVSHIPPER_METHOD : 0;
+        if ($advMethod > 0
+            && $db->Execute("SHOW TABLES LIKE '" . $advTable . "'")->RecordCount() > 0) {
             $r = $db->Execute(
-                "SELECT field_value FROM advshipper_method_custom_product_field_values WHERE method = 1"
+                "SELECT field_value FROM " . $advTable . " WHERE method = " . $advMethod
             );
             while (!$r->EOF) {
                 // Case-insensitive like Advanced Shipper (D-Cut vs D-CUT).
@@ -158,7 +163,7 @@ class zcJnsCartDrawer extends base
     /**
      * Free-shipping progress toward the configured threshold: a cart
      * line counts toward it when the product is free-shipping eligible
-     * (see itemShipping()): Advanced Shipper method-1 values when that
+     * (see itemShipping()): the configured Advanced Shipper method's values when that
      * table exists, otherwise always-free-shipping products.
      */
     private function freeShipping(array $products, ?array $ship = null): array
@@ -249,7 +254,8 @@ class zcJnsCartDrawer extends base
     {
         global $db, $currencies;
         $out = [];
-        if ($db->Execute("SHOW TABLES LIKE 'products_xsell'")->RecordCount() === 0) {
+        $xsellTable = (defined('DB_PREFIX') ? DB_PREFIX : '') . 'products_xsell';
+        if ($db->Execute("SHOW TABLES LIKE '" . $xsellTable . "'")->RecordCount() === 0) {
             return $out;
         }
         $r = $db->Execute(
@@ -258,7 +264,7 @@ class zcJnsCartDrawer extends base
                     . (self::hasProductColumn('map_price') ? "p.map_price, " : "0 AS map_price, ")
                     . "p.master_categories_id, p.products_quantity_order_min,
                     pd.products_name, s.specials_new_products_price
-             FROM products_xsell x
+             FROM " . $xsellTable . " x
              JOIN " . TABLE_PRODUCTS . " p ON p.products_id = x.xsell_id AND p.products_status = 1
              JOIN " . TABLE_PRODUCTS_DESCRIPTION . " pd
                ON pd.products_id = p.products_id AND pd.language_id = " . (int)$_SESSION['languages_id'] . "
@@ -462,10 +468,11 @@ class zcJnsCartDrawer extends base
         // the remaining accessories (moldings, barriers) stay on offer.
         $anchor = (int)($_SESSION['jns_cart_anchor_pid'] ?? 0);
         $keepAnchor = false;
+        $xsellTable = (defined('DB_PREFIX') ? DB_PREFIX : '') . 'products_xsell';
         if ($anchor > 0 && $anchor !== $pid
-            && $db->Execute("SHOW TABLES LIKE 'products_xsell'")->RecordCount() > 0) {
+            && $db->Execute("SHOW TABLES LIKE '" . $xsellTable . "'")->RecordCount() > 0) {
             $keepAnchor = $db->Execute(
-                "SELECT 1 FROM products_xsell WHERE products_id = " . $anchor .
+                "SELECT 1 FROM " . $xsellTable . " WHERE products_id = " . $anchor .
                 " AND xsell_id = " . $pid . " LIMIT 1"
             )->RecordCount() > 0;
         }

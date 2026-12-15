@@ -40,7 +40,7 @@ attributes are sent to the product page instead.
 
 1. Copy the `JnsCartDrawer` folder into your store's `zc_plugins/` folder,
    so you have `zc_plugins/JnsCartDrawer/v1.0.0/manifest.php`.
-2. In admin, go to **Tools > Plugin Manager**.
+2. In admin, go to **Modules > Plugin Manager**.
 3. Find **zenX Ajax Cart Drawer** in the list and click **Install**, then
    confirm the install.
 4. Go to **Tools > Cart Drawer** and check the settings (below). The drawer
@@ -60,6 +60,7 @@ is wired by the script.
 | Free-shipping threshold | Order total that earns free shipping (default 100). The progress bar counts eligible products only — see above. |
 | Store phone (optional) | Shown in Call for Price messages inside the drawer. Leave blank to show no phone number. |
 | Free-shipping note (optional) | The small text under the progress bar. Leave blank for the default text. |
+| Advanced Shipper method ID (optional) | Only if you use Advanced Shipper: numeric ID of its free-shipping method; matching products count toward the bar. Blank = not used. |
 
 ## How it works on each page
 
@@ -77,7 +78,7 @@ is wired by the script.
 
 ## Uninstall
 
-1. In admin, go to **Tools > Plugin Manager**.
+1. In admin, go to **Modules > Plugin Manager**.
 2. Find **zenX Ajax Cart Drawer** and click **Uninstall**, then confirm.
 3. The plugin's settings are removed. No products, orders or customers are
    touched. Delete the `zc_plugins/JnsCartDrawer/` folder if you want it
@@ -98,7 +99,7 @@ is wired by the script.
   shoppers to the product page for those, by design.
 - **Free-shipping bar never moves:** only eligible products count. Check
   the threshold in Tools > Cart Drawer, and whether the product is
-  always-free-shipping (or in the Advanced Shipper free method, if you
+  always-free-shipping (or matching the Advanced Shipper method ID you set, if you
   use Advanced Shipper).
 - **Accessories panel is empty:** it is filled from cross-sell
   (`products_xsell`). No cross-sell rows for that product means no panel.
@@ -109,3 +110,66 @@ is wired by the script.
   template's cart drawer and made standalone: own settings, optional
   Advanced Shipper / cross-sell / Shipping-column / MAP integrations,
   stock-template header wiring, no template edit needed.
+
+---
+
+## Install
+
+1. Back up your store files and database, and test on a copy of your store
+   first if you can.
+2. Unzip the download and copy the plugin folder so the store contains
+   `zc_plugins/JnsCartDrawer/v1.0.0/manifest.php` (that is, upload the `JnsCartDrawer`
+   folder into `zc_plugins/`, keeping the `v1.0.0` version folder inside it).
+   Do not rename the `JnsCartDrawer` folder and do not copy the files loose into
+   the store root. No core files are edited.
+3. In Zen Cart admin go to **Modules > Plugin Manager**, find the plugin,
+   and click **Install**.
+4. Configure it under **Tools > Cart Drawer** (enabled by default;
+   free-shipping threshold default 100; store phone blank by default).
+   The storefront template must use Bootstrap 5 (offcanvas drawer).
+
+## Upgrade
+
+Back up first. Replace `zc_plugins/JnsCartDrawer/v1.0.0/` with the new
+package contents (or add the newer version folder) and run the Plugin
+Manager upgrade/install as prompted. Existing `JNS_CARTDRAWER_*` settings
+are kept; only missing settings/pages are added.
+
+## Uninstall
+
+In **Modules > Plugin Manager**, uninstall **zenX Ajax Cart Drawer**.
+That removes the **Tools > Cart Drawer** admin page, the
+`JNS_CARTDRAWER_*` configuration keys, and the plugin's hidden
+configuration group. Shoppers then use the normal cart page.
+
+## Data retained / purge (complete removal)
+
+Retained on uninstall: nothing in the database — no plugin tables are
+created and no products, orders, or customers are touched. Ordinary
+session data the drawer used (cart contents, applied coupon, order
+instructions/comments) is core Zen Cart session data and simply expires
+with the session. Optional integrations are read-only and detected, never
+required: Advanced Shipper's
+`advshipper_method_custom_product_field_values` table (only when you set
+an Advanced Shipper method ID in Tools > Cart Drawer; blank = not used),
+cross-sell `products_xsell`, and optional `Shipping` /
+`ships_from_vendor` / `map_enabled` / `map_price` product columns — all
+honoured with your `DB_PREFIX` when present, ignored when absent.
+
+To purge completely after uninstalling, delete the
+`zc_plugins/JnsCartDrawer/` folder. If any settings remain (for example
+after a partial uninstall), run the SQL below, replacing `PREFIX_` with
+your Zen Cart `DB_PREFIX` (often blank):
+
+```sql
+DELETE FROM PREFIX_configuration WHERE configuration_key LIKE 'JNS_CARTDRAWER_%';
+DELETE FROM PREFIX_configuration_group
+ WHERE configuration_group_title = 'zenX Cart Drawer';
+DELETE FROM PREFIX_admin_pages_to_profiles WHERE page_key = 'toolsJnsCartDrawer';
+```
+
+## External services
+
+**None.** The plugin makes no external service calls. Add-to-cart,
+coupons, and cart state all run through your own store's `ajax.php`
+endpoint and core Zen Cart code.

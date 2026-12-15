@@ -7,8 +7,18 @@ function jns_cartdrawer_e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 
 function jns_cartdrawer_current($key, $default = '') { return defined($key) ? constant($key) : $default; }
 function jns_cartdrawer_save($key, $value) {
     global $db;
-    $db->Execute("UPDATE " . TABLE_CONFIGURATION . " SET configuration_value = '"
-        . zen_db_input($value) . "' WHERE configuration_key = '" . zen_db_input($key) . "'");
+    $check = $db->Execute("SELECT configuration_id FROM " . TABLE_CONFIGURATION
+        . " WHERE configuration_key = '" . zen_db_input($key) . "' LIMIT 1");
+    if ($check->EOF) {
+        $db->Execute("INSERT INTO " . TABLE_CONFIGURATION
+            . " (configuration_title, configuration_key, configuration_value, configuration_description,"
+            . " configuration_group_id, sort_order, date_added) VALUES ('" . zen_db_input($key) . "', '"
+            . zen_db_input($key) . "', '" . zen_db_input($value)
+            . "', 'Managed on Tools > Cart Drawer.', 0, 10, NOW())");
+    } else {
+        $db->Execute("UPDATE " . TABLE_CONFIGURATION . " SET configuration_value = '"
+            . zen_db_input($value) . "' WHERE configuration_key = '" . zen_db_input($key) . "'");
+    }
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -22,6 +32,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     jns_cartdrawer_save('JNS_CARTDRAWER_FREE_SHIP_THRESHOLD', $threshold > 0 ? (string)$threshold : '100');
     jns_cartdrawer_save('JNS_CARTDRAWER_PHONE', trim((string)($_POST['phone'] ?? '')));
     jns_cartdrawer_save('JNS_CARTDRAWER_FREE_SHIP_TEXT', trim((string)($_POST['free_ship_text'] ?? '')));
+    $advMethod = (int)($_POST['advshipper_method'] ?? 0);
+    jns_cartdrawer_save('JNS_CARTDRAWER_ADVSHIPPER_METHOD', $advMethod > 0 ? (string)$advMethod : '');
     $db->Execute("DELETE FROM " . TABLE_DB_CACHE);
     $messageStack->add_session('Cart Drawer settings saved.', 'success');
     zen_redirect(zen_href_link(FILENAME_JNS_CARTDRAWER));
@@ -31,6 +43,7 @@ $enabled = jns_cartdrawer_current('JNS_CARTDRAWER_ENABLED', '0') === '1';
 $threshold = jns_cartdrawer_current('JNS_CARTDRAWER_FREE_SHIP_THRESHOLD', '100');
 $phone = jns_cartdrawer_current('JNS_CARTDRAWER_PHONE', '');
 $freeShipText = jns_cartdrawer_current('JNS_CARTDRAWER_FREE_SHIP_TEXT', '');
+$advMethod = jns_cartdrawer_current('JNS_CARTDRAWER_ADVSHIPPER_METHOD', '');
 ?>
 <!doctype html>
 <html <?php echo HTML_PARAMS; ?>>
@@ -63,17 +76,24 @@ edit is needed — the drawer markup is injected automatically when enabled.</p>
 <label for="threshold">Free-shipping threshold (order total that earns free shipping)</label>
 <input type="number" class="form-control" id="threshold" name="threshold" min="1" step="0.01"
  value="<?php echo jns_cartdrawer_e($threshold); ?>" style="max-width:200px">
-<p class="small text-muted">Which products count as eligible: always-free-shipping products, or — when
-Advanced Shipper is installed — the products in its free-shipping method. Products that never ship free never count.</p>
+<p class="small text-muted">Which products count as eligible: always-free-shipping products, or — when you enter an Advanced Shipper method ID below — the products matching that method. Products that never ship free never count.</p>
 </div>
 <div class="form-group">
 <label for="phone">Store phone (optional — shown in Call for Price messages in the drawer)</label>
 <input type="text" class="form-control" id="phone" name="phone"
- value="<?php echo jns_cartdrawer_e($phone); ?>" placeholder="(727) 807-9516" style="max-width:300px">
+ value="<?php echo jns_cartdrawer_e($phone); ?>" placeholder="Your store phone (optional)" style="max-width:300px">
 </div>
 <div class="form-group">
 <label for="free_ship_text">Free-shipping note (optional — blank uses the default text)</label>
 <textarea class="form-control" id="free_ship_text" name="free_ship_text" rows="2" style="max-width:640px"><?php echo jns_cartdrawer_e($freeShipText); ?></textarea>
+</div>
+<div class="form-group">
+<label for="advshipper_method">Advanced Shipper method ID for free-shipping eligibility (optional — blank = none)</label>
+<input type="number" class="form-control" id="advshipper_method" name="advshipper_method" min="0" step="1"
+ value="<?php echo jns_cartdrawer_e($advMethod); ?>" style="max-width:200px">
+<p class="small text-muted">Only if you use Advanced Shipper: enter the numeric ID of its free-shipping
+method, and products whose Shipping value matches that method's values count toward the bar.
+Leave blank on stores without Advanced Shipper.</p>
 </div>
 <button type="submit" class="btn btn-primary">Save Cart Drawer Settings</button>
 </form>
